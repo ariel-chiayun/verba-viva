@@ -692,7 +692,7 @@ function saveState() {
 try { localStorage.setItem("verbaVivaV1", JSON.stringify({
 nativeLang, nativeChosen, currentLang, currentGoal, currentLevel, currentFormat,
 currentRythme, completedLessons, currentLesson, wordsSeenTotal, onboarded, selectedLangs, levelsByLang, examsPassed, goalsByLang,
-profileName, profileEmail, avatarData, favorites, favWords, scenesDone, sceneScores })); } catch (e) {}
+profileName, profileEmail, avatarData, favorites, favWords, scenesDone })); } catch (e) {}
 }
 function loadState() {
 try {
@@ -719,7 +719,6 @@ avatarData = d.avatarData || "";
 favorites = Array.isArray(d.favorites) ? d.favorites : [];
 favWords = Array.isArray(d.favWords) ? d.favWords : [];
 scenesDone = Array.isArray(d.scenesDone) ? d.scenesDone : [];
-sceneScores = (d.sceneScores && typeof d.sceneScores === "object") ? d.sceneScores : {};
 } catch (e) {}
 }
 let currentGoal = "quotidien";
@@ -3271,7 +3270,6 @@ function scenePick(arr) {
   return arr[1];
 }
 let scenesDone = [];
-let sceneScores = {};
 let currentSceneIdx = 0;
 let currentTokenIdx = -1;
 function sceneList() { return SCENES[currentLang] || SCENES.en || []; }
@@ -3292,11 +3290,10 @@ function renderScenes() {
     html += items.map(({ sc, i }) => {
       const done = scenesDone.includes(sceneId(currentLang, i));
       const fav = isFavScene(currentLang, sc.line);
-      const best = sceneScores[sceneId(currentLang, i)];
       return '<div class="scene-card" onclick="openScene(' + i + ')">' +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">' +
         '<div><div class="scene-work">' + escapeHtml(sc.work) + ' <span style="font-size:12px;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:2px 9px;font-weight:800;vertical-align:middle">' + escapeHtml(sc.level || "B1") + '</span></div>' +
-        '<div class="meta">' + escapeHtml(sc.author) + (done ? ' · ✓ ' + escapeHtml(ST("done")) : '') + (fav ? ' · ★' : '') + (best != null ? ' · 🎙 ' + escapeHtml(ST("best")) + ' ' + best : '') + '</div></div>' +
+        '<div class="meta">' + escapeHtml(sc.author) + (done ? ' · ✓ ' + escapeHtml(ST("done")) : '') + (fav ? ' · ★' : '') + '</div></div>' +
         (done ? '<div class="scene-done-badge">✓</div>' : '') + '</div>' +
         '<div class="scene-line">« ' + escapeHtml(sc.line) + ' »</div>' +
         '<p class="muted" style="margin-top:6px">' + escapeHtml(scenePick(sc.scene)) + '</p></div>';
@@ -3312,8 +3309,7 @@ function renderScene() {
   if (!sc || !wrap) return;
   const fav = isFavScene(currentLang, sc.line);
   const done = scenesDone.includes(sceneId(currentLang, currentSceneIdx));
-  const bestScore = sceneScores[sceneId(currentLang, currentSceneIdx)];
-  let html = '<p class="progress">' + escapeHtml(ST("title")) + ' · ' + escapeHtml(langLabel(currentLang)) + ' · ' + escapeHtml(sc.level || "B1") + (done ? ' · ✓ ' + escapeHtml(ST("done")) : '') + (bestScore != null ? ' · 🎙 ' + escapeHtml(ST("best")) + ' ' + bestScore : '') + '</p>';
+  let html = '<p class="progress">' + escapeHtml(ST("title")) + ' · ' + escapeHtml(langLabel(currentLang)) + ' · ' + escapeHtml(sc.level || "B1") + (done ? ' · ✓ ' + escapeHtml(ST("done")) : '') + '</p>';
   html += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">' +
     '<div><h2 style="margin:0">' + escapeHtml(sc.work) + '</h2>' +
     '<p class="muted" style="margin-top:4px">' + escapeHtml(sc.author) + '</p></div>' +
@@ -3328,8 +3324,6 @@ function renderScene() {
   html += '<p style="margin-top:14px;font-size:16px;line-height:1.55">' + escapeHtml(scenePick(sc.trans)) + '</p>';
   html += '<button type="button" class="speak-btn" style="margin-top:12px" onclick="speakSceneLine()">▶ ' + escapeHtml(ST("listen")) + '</button>';
   html += '<p class="muted" style="margin-top:12px">🎙 ' + escapeHtml(ST("shadow")) + '</p>';
-  html += '<button type="button" class="speak-btn" id="scene-mic" style="margin-top:10px" onclick="startShadow()">' + escapeHtml(ST("mic")) + '</button>';
-  html += '<div id="shadow-result" style="margin-top:12px"></div>';
   html += '</div>';
   html += '<h3>' + escapeHtml(ST("typeTitle")) + '</h3>';
   html += '<p class="muted" style="margin-top:4px">' + escapeHtml(ST("typeSub")) + '</p>';
@@ -3382,98 +3376,6 @@ function checkSceneTyping() {
   }
 }
 
-function shadowWords(t) {
-  return normalizeSceneAnswer(t).split(" ").filter(Boolean);
-}
-function scoreShadow(line, heard) {
-  const target = shadowWords(line);
-  const got = shadowWords(heard);
-  const used = new Array(got.length).fill(false);
-  let hit = 0;
-  const marks = target.map(w => {
-    const j = got.findIndex((g, k) => !used[k] && g === w);
-    if (j >= 0) { used[j] = true; hit++; return true; }
-    return false;
-  });
-  const recall = target.length ? hit / target.length : 0;
-  const precision = got.length ? hit / got.length : 0;
-  const f1 = (recall + precision) ? 2 * recall * precision / (recall + precision) : 0;
-  return { score: Math.round(f1 * 100), marks, target };
-}
-let shadowRec = null;
-let shadowRecorder = null;
-let shadowChunks = [];
-let shadowAudioUrl = "";
-function shadowBox(html) { const b = document.getElementById("shadow-result"); if (b) b.innerHTML = html; }
-function shadowFallback(msg) {
-  shadowBox('<p style="color:#b45309;font-weight:650;line-height:1.55">' + escapeHtml(msg) + '</p>' +
-    '<button type="button" class="speak-btn" style="margin-top:10px" onclick="toggleRecord()">' + escapeHtml(ST("recStart")) + '</button>' +
-    '<div id="shadow-rec" style="margin-top:10px"></div>');
-}
-function startShadow() {
-  const sc = sceneList()[currentSceneIdx];
-  if (!sc) return;
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { shadowFallback(ST("noSupport")); return; }
-  try {
-    shadowRec = new SR();
-  } catch (e) { shadowFallback(ST("noSupport")); return; }
-  shadowRec.lang = SPEECH_LANG[currentLang] || currentLang;
-  shadowRec.interimResults = false;
-  shadowRec.maxAlternatives = 1;
-  shadowBox('<p style="font-weight:750">' + escapeHtml(ST("listening")) + '</p>');
-  shadowRec.onresult = ev => {
-    let heard = "";
-    try { heard = ev.results[0][0].transcript || ""; } catch (e) {}
-    showShadowScore(sc, heard);
-  };
-  shadowRec.onerror = ev => {
-    const err = ev && ev.error ? ev.error : "";
-    if (err === "not-allowed" || err === "service-not-allowed") shadowFallback(ST("micDenied"));
-    else if (err === "no-speech") shadowFallback(ST("noSpeech"));
-    else shadowFallback(ST("noSupport"));
-  };
-  try { shadowRec.start(); } catch (e) { shadowFallback(ST("noSupport")); }
-}
-function showShadowScore(sc, heard) {
-  const r = scoreShadow(sc.line, heard);
-  const id = sceneId(currentLang, currentSceneIdx);
-  if (sceneScores[id] == null || r.score > sceneScores[id]) { sceneScores[id] = r.score; saveState(); }
-  const comment = r.score >= 85 ? ST("great") : r.score >= 55 ? ST("good") : ST("tryAgain");
-  const color = r.score >= 85 ? "#15803d" : r.score >= 55 ? "#b45309" : "#dc2626";
-  const marked = r.target.map((w, i) => '<span style="color:' + (r.marks[i] ? "#15803d" : "#dc2626") + ';font-weight:750">' + escapeHtml(w) + '</span>').join(" ");
-  shadowBox('<p class="muted">' + escapeHtml(ST("heard")) + ' « ' + escapeHtml(heard) + ' »</p>' +
-    '<p style="margin-top:8px;font-size:19px;line-height:1.6">' + marked + '</p>' +
-    '<p style="margin-top:8px;font-size:22px;font-weight:850;color:' + color + '">' + escapeHtml(ST("score")) + ' : ' + r.score + ' / 100</p>' +
-    '<p style="margin-top:4px;font-weight:650">' + escapeHtml(comment) + '</p>' +
-    '<p class="muted" style="margin-top:4px">🎙 ' + escapeHtml(ST("best")) + ' : ' + sceneScores[id] + '</p>');
-  renderScenes();
-}
-function toggleRecord() {
-  const box = document.getElementById("shadow-rec");
-  if (shadowRecorder && shadowRecorder.state === "recording") { shadowRecorder.stop(); return; }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
-    shadowFallback(ST("noSupport")); return;
-  }
-  navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
-    shadowChunks = [];
-    shadowRecorder = new MediaRecorder(stream);
-    shadowRecorder.ondataavailable = e => { if (e.data && e.data.size) shadowChunks.push(e.data); };
-    shadowRecorder.onstop = () => {
-      stream.getTracks().forEach(t => t.stop());
-      if (shadowAudioUrl) URL.revokeObjectURL(shadowAudioUrl);
-      shadowAudioUrl = URL.createObjectURL(new Blob(shadowChunks, { type: shadowRecorder.mimeType || "audio/mp4" }));
-      const b = document.getElementById("shadow-rec");
-      if (b) b.innerHTML = '<audio controls playsinline src="' + shadowAudioUrl + '" style="width:100%"></audio>';
-      const btn = document.querySelector("#shadow-result .speak-btn");
-      if (btn) btn.textContent = ST("recStart");
-    };
-    shadowRecorder.start();
-    const btn = document.querySelector("#shadow-result .speak-btn");
-    if (btn) btn.textContent = ST("recStop");
-    if (box) box.innerHTML = '<p style="font-weight:750">' + escapeHtml(ST("listening")) + '</p>';
-  }).catch(() => shadowFallback(ST("micDenied")));
-}
 function toggleFavScene() {
   const sc = sceneList()[currentSceneIdx];
   if (!sc) return;
