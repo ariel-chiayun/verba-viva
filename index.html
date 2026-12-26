@@ -670,7 +670,7 @@ function setNative(code) {
 nativeLang = code;
 nativeChosen = true;
 selectedLangs = selectedLangs.filter(c => c !== code);
-  currentLang = selectedLangs[0] || (code === "en" ? "fr" : "en");
+  activateLang(selectedLangs[0] || (code === "en" ? "fr" : "en"));
 applyI18n();
 renderLangChips();
 renderHome();
@@ -688,10 +688,37 @@ let levelsByLang = {};
 let examsPassed = {};
 let goalsByLang = {};
 let profileName = "", profileEmail = "", avatarData = "";
+/* Progression séparée par langue apprise : leçons terminées, mots vus,
+   leçon courante et révisions du jour ne sont jamais partagés entre langues.
+   completedLessons / wordsSeenTotal / currentLesson / doneToday sont la vue
+   de la langue courante, synchronisée avec ces cartes. */
+let completedLessonsByLang = {}, wordsSeenByLang = {}, currentLessonByLang = {}, doneTodayByLang = {};
+function storeLangProgress() {
+  if (!currentLang) return;
+  completedLessonsByLang[currentLang] = completedLessons.slice();
+  wordsSeenByLang[currentLang] = wordsSeenTotal;
+  currentLessonByLang[currentLang] = currentLesson;
+  doneTodayByLang[currentLang] = doneToday;
+}
+function loadLangProgress(code) {
+  completedLessons = (completedLessonsByLang[code] || []).slice();
+  wordsSeenTotal = wordsSeenByLang[code] || 0;
+  currentLesson = currentLessonByLang[code] || 1;
+  doneToday = doneTodayByLang[code] || 0;
+}
+function activateLang(code) {
+  storeLangProgress();
+  currentLang = code;
+  loadLangProgress(code);
+  currentLevel = levelsByLang[code] || "A1";
+  currentGoal = goalsByLang[code] || currentGoal;
+}
 function saveState() {
+storeLangProgress();
 try { localStorage.setItem("verbaVivaV1", JSON.stringify({
 nativeLang, nativeChosen, currentLang, currentGoal, currentLevel, currentFormat,
 currentRythme, completedLessons, currentLesson, wordsSeenTotal, onboarded, selectedLangs, levelsByLang, examsPassed, goalsByLang,
+completedLessonsByLang, wordsSeenByLang, currentLessonByLang, doneTodayByLang,
 profileName, profileEmail, avatarData, favorites, favWords, scenesDone })); } catch (e) {}
 }
 function loadState() {
@@ -706,9 +733,15 @@ currentGoal = d.currentGoal || currentGoal;
 currentLevel = d.currentLevel || currentLevel;
 currentFormat = d.currentFormat || currentFormat;
 currentRythme = d.currentRythme || currentRythme;
-completedLessons = d.completedLessons || [];
-currentLesson = d.currentLesson || 1;
-wordsSeenTotal = d.wordsSeenTotal || 0;
+completedLessonsByLang = (d.completedLessonsByLang && typeof d.completedLessonsByLang === "object") ? d.completedLessonsByLang : {};
+wordsSeenByLang = (d.wordsSeenByLang && typeof d.wordsSeenByLang === "object") ? d.wordsSeenByLang : {};
+currentLessonByLang = (d.currentLessonByLang && typeof d.currentLessonByLang === "object") ? d.currentLessonByLang : {};
+doneTodayByLang = (d.doneTodayByLang && typeof d.doneTodayByLang === "object") ? d.doneTodayByLang : {};
+/* Anciennes sauvegardes : la progression partagée devient celle de la langue courante */
+if (!completedLessonsByLang[currentLang] && Array.isArray(d.completedLessons)) completedLessonsByLang[currentLang] = d.completedLessons;
+if (wordsSeenByLang[currentLang] == null && d.wordsSeenTotal) wordsSeenByLang[currentLang] = d.wordsSeenTotal;
+if (!currentLessonByLang[currentLang] && d.currentLesson) currentLessonByLang[currentLang] = d.currentLesson;
+loadLangProgress(currentLang);
 onboarded = !!d.onboarded;
 selectedLangs = d.selectedLangs || (d.currentLang ? [d.currentLang] : []);
 levelsByLang = d.levelsByLang || {};
@@ -754,7 +787,7 @@ function duePhrases() { return langPhrases().filter(p => p.dueIn <= 0); }
 
 function renderLangChips() {}
 function setLang(code) {
-currentLang = code;
+activateLang(code);
 renderLangChips();
 renderHome();
 renderList();
@@ -947,18 +980,18 @@ en: [
 ["invitation","l'invitation","Thank you for the invitation!","Merci pour l'invitation !"]
 ],
 es: [
-["viaje","le voyage","El viaje dura dos horas en tren.","Le voyage dure deux heures en train."],
-["cita","le rendez-vous","Tengo una cita a las tres.","J'ai un rendez-vous à trois heures."],
+["el viaje","le voyage","El viaje dura dos horas en tren.","Le voyage dure deux heures en train."],
+["la cita","le rendez-vous","Tengo una cita a las tres.","J'ai un rendez-vous à trois heures."],
 ["disponible","disponible","¿Estás disponible mañana por la noche?","Tu es disponible demain soir ?"],
 ["en realidad","en fait","En realidad, vivo cerca de la estación.","En fait, j'habite près de la gare."],
 ["pedir prestado","emprunter","¿Puedo pedirte prestado el bolígrafo?","Je peux t'emprunter ton stylo ?"],
 ["lleno de gente","bondé, plein de monde","El café está lleno de gente los sábados.","Le café est bondé le samedi."],
 ["mejorar","améliorer, progresser","Quiero mejorar mi pronunciación.","Je veux améliorer ma prononciation."],
 ["decidir","décider","Tenemos que decidir hoy.","On doit décider aujourd'hui."],
-["barrio","le quartier","Es un barrio tranquilo.","C'est un quartier calme."],
+["el barrio","le quartier","Es un barrio tranquilo.","C'est un quartier calme."],
 ["amable","poli, aimable","Siempre es amable con los clientes.","Il est toujours poli avec les clients."],
 ["recordar","se souvenir de","Ahora recuerdo tu nombre.","Je me souviens de ton nom maintenant."],
-["invitación","l'invitation","¡Gracias por la invitación!","Merci pour l'invitation !"]
+["la invitación","l'invitation","¡Gracias por la invitación!","Merci pour l'invitation !"]
 ],
 fi: [
 ["matka","le voyage","Matka kestää kaksi tuntia junalla.","Le voyage dure deux heures en train."],
@@ -989,46 +1022,46 @@ fi: [
 ["邀請\nyāoqǐng","l'invitation","謝謝你的邀請！","Merci pour l'invitation !"]
 ],
 de: [
-["Reise","le voyage","Die Reise dauert zwei Stunden mit dem Zug.","Le voyage dure deux heures en train."],
-["Termin","le rendez-vous","Ich habe um drei einen Termin.","J'ai un rendez-vous à trois heures."],
+["die Reise","le voyage","Die Reise dauert zwei Stunden mit dem Zug.","Le voyage dure deux heures en train."],
+["der Termin","le rendez-vous","Ich habe um drei einen Termin.","J'ai un rendez-vous à trois heures."],
 ["verfügbar","disponible","Bist du morgen Abend verfügbar?","Tu es disponible demain soir ?"],
 ["eigentlich","en fait","Eigentlich wohne ich in der Nähe vom Bahnhof.","En fait, j'habite près de la gare."],
 ["ausleihen","emprunter","Kann ich mir kurz deinen Stift ausleihen?","Je peux emprunter ton stylo une minute ?"],
 ["voll","bondé, plein de monde","Das Café ist samstags immer voll.","Le café est bondé le samedi."],
 ["verbessern","améliorer, progresser","Ich möchte meine Aussprache verbessern.","Je veux améliorer ma prononciation."],
 ["entscheiden","décider","Wir müssen uns heute entscheiden.","On doit décider aujourd'hui."],
-["Viertel","le quartier","Es ist ein ruhiges Viertel.","C'est un quartier calme."],
+["das Viertel","le quartier","Es ist ein ruhiges Viertel.","C'est un quartier calme."],
 ["höflich","poli","Er ist immer höflich zu den Kunden.","Il est toujours poli avec les clients."],
 ["sich erinnern","se souvenir de","Jetzt erinnere ich mich an deinen Namen.","Je me souviens de ton nom maintenant."],
-["Einladung","l'invitation","Danke für die Einladung!","Merci pour l'invitation !"]
+["die Einladung","l'invitation","Danke für die Einladung!","Merci pour l'invitation !"]
 ],
 nl: [
-["reis","le voyage","De reis duurt twee uur met de trein.","Le voyage dure deux heures en train."],
-["afspraak","le rendez-vous","Ik heb om drie uur een afspraak.","J'ai un rendez-vous à trois heures."],
+["de reis","le voyage","De reis duurt twee uur met de trein.","Le voyage dure deux heures en train."],
+["de afspraak","le rendez-vous","Ik heb om drie uur een afspraak.","J'ai un rendez-vous à trois heures."],
 ["beschikbaar","disponible","Ben je morgenavond beschikbaar?","Tu es disponible demain soir ?"],
 ["eigenlijk","en fait","Eigenlijk woon ik dicht bij het station.","En fait, j'habite près de la gare."],
 ["lenen","emprunter","Mag ik je pen even lenen?","Je peux emprunter ton stylo une minute ?"],
 ["druk","bondé, plein de monde","Het café is op zaterdag altijd druk.","Le café est bondé le samedi."],
 ["verbeteren","améliorer, progresser","Ik wil mijn uitspraak verbeteren.","Je veux améliorer ma prononciation."],
 ["beslissen","décider","We moeten vandaag beslissen.","On doit décider aujourd'hui."],
-["buurt","le quartier","Het is een rustige buurt.","C'est un quartier calme."],
+["de buurt","le quartier","Het is een rustige buurt.","C'est un quartier calme."],
 ["beleefd","poli","Hij is altijd beleefd tegen klanten.","Il est toujours poli avec les clients."],
 ["zich herinneren","se souvenir de","Nu herinner ik me je naam.","Je me souviens de ton nom maintenant."],
-["uitnodiging","l'invitation","Bedankt voor de uitnodiging!","Merci pour l'invitation !"]
+["de uitnodiging","l'invitation","Bedankt voor de uitnodiging!","Merci pour l'invitation !"]
 ],
 fr: [
-["voyage","le voyage","Le voyage dure deux heures en train.","Le voyage dure deux heures en train."],
-["rendez-vous","le rendez-vous","J'ai un rendez-vous à trois heures.","J'ai un rendez-vous à trois heures."],
+["le voyage","le voyage","Le voyage dure deux heures en train.","Le voyage dure deux heures en train."],
+["le rendez-vous","le rendez-vous","J'ai un rendez-vous à trois heures.","J'ai un rendez-vous à trois heures."],
 ["disponible","disponible","Tu es disponible demain soir ?","Tu es disponible demain soir ?"],
 ["en fait","en fait","En fait, j'habite près de la gare.","En fait, j'habite près de la gare."],
 ["emprunter","emprunter","Je peux emprunter ton stylo une minute ?","Je peux emprunter ton stylo une minute ?"],
 ["bondé","bondé, plein de monde","Le café est bondé le samedi.","Le café est bondé le samedi."],
 ["améliorer","améliorer, progresser","Je veux améliorer ma prononciation.","Je veux améliorer ma prononciation."],
 ["décider","décider","On doit décider aujourd'hui.","On doit décider aujourd'hui."],
-["quartier","le quartier","C'est un quartier calme.","C'est un quartier calme."],
+["le quartier","le quartier","C'est un quartier calme.","C'est un quartier calme."],
 ["poli","poli","Il est toujours poli avec les clients.","Il est toujours poli avec les clients."],
 ["se souvenir","se souvenir de","Je me souviens de ton nom maintenant.","Je me souviens de ton nom maintenant."],
-["invitation","l'invitation","Merci pour l'invitation !","Merci pour l'invitation !"]
+["l'invitation","l'invitation","Merci pour l'invitation !","Merci pour l'invitation !"]
 ],
 "zh-CN": [
 ["旅行\nlǚxíng","le voyage","这趟旅行坐火车要两个小时。","Le voyage dure deux heures en train."],
@@ -1045,32 +1078,32 @@ fr: [
 ["邀请\nyāoqǐng","l'invitation","谢谢你的邀请！","Merci pour l'invitation !"]
 ],
 pt: [
-["viagem","le voyage","A viagem dura duas horas de comboio.","Le voyage dure deux heures en train."],
-["marcação","le rendez-vous","Tenho uma marcação às três.","J'ai un rendez-vous à trois heures."],
+["a viagem","le voyage","A viagem dura duas horas de comboio.","Le voyage dure deux heures en train."],
+["a marcação","le rendez-vous","Tenho uma marcação às três.","J'ai un rendez-vous à trois heures."],
 ["disponível","disponible","Estás disponível amanhã à noite?","Tu es disponible demain soir ?"],
 ["na verdade","en fait","Na verdade, moro perto da estação.","En fait, j'habite près de la gare."],
 ["emprestar","emprunter","Posso pedir-te a caneta emprestada?","Je peux t'emprunter ton stylo ?"],
 ["cheio de gente","bondé, plein de monde","O café está cheio de gente ao sábado.","Le café est bondé le samedi."],
 ["melhorar","améliorer, progresser","Quero melhorar a minha pronúncia.","Je veux améliorer ma prononciation."],
 ["decidir","décider","Temos de decidir hoje.","On doit décider aujourd'hui."],
-["bairro","le quartier","É um bairro calmo.","C'est un quartier calme."],
+["o bairro","le quartier","É um bairro calmo.","C'est un quartier calme."],
 ["educado","poli","Ele é sempre educado com os clientes.","Il est toujours poli avec les clients."],
 ["lembrar-se","se souvenir de","Agora lembro-me do teu nome.","Je me souviens de ton nom maintenant."],
-["convite","l'invitation","Obrigado pelo convite!","Merci pour l'invitation !"]
+["o convite","l'invitation","Obrigado pelo convite!","Merci pour l'invitation !"]
 ],
 it: [
-["viaggio","le voyage","Il viaggio dura due ore in treno.","Le voyage dure deux heures en train."],
-["appuntamento","le rendez-vous","Ho un appuntamento alle tre.","J'ai un rendez-vous à trois heures."],
+["il viaggio","le voyage","Il viaggio dura due ore in treno.","Le voyage dure deux heures en train."],
+["l'appuntamento","le rendez-vous","Ho un appuntamento alle tre.","J'ai un rendez-vous à trois heures."],
 ["disponibile","disponible","Sei disponibile domani sera?","Tu es disponible demain soir ?"],
 ["in realtà","en fait","In realtà abito vicino alla stazione.","En fait, j'habite près de la gare."],
 ["prestare","emprunter","Posso prendere in prestito la tua penna?","Je peux emprunter ton stylo ?"],
 ["affollato","bondé, plein de monde","Il caffè è affollato il sabato.","Le café est bondé le samedi."],
 ["migliorare","améliorer, progresser","Voglio migliorare la mia pronuncia.","Je veux améliorer ma prononciation."],
 ["decidere","décider","Dobbiamo decidere oggi.","On doit décider aujourd'hui."],
-["quartiere","le quartier","È un quartiere tranquillo.","C'est un quartier calme."],
+["il quartiere","le quartier","È un quartiere tranquillo.","C'est un quartier calme."],
 ["gentile","poli, aimable","È sempre gentile con i clienti.","Il est toujours poli avec les clients."],
 ["ricordarsi","se souvenir de","Ora mi ricordo il tuo nome.","Je me souviens de ton nom maintenant."],
-["invito","l'invitation","Grazie per l'invito!","Merci pour l'invitation !"]
+["l'invito","l'invitation","Grazie per l'invito!","Merci pour l'invitation !"]
 ],
 ja: [
 ["旅行\nりょこう","le voyage","旅行は電車で2時間かかります。","Le voyage dure deux heures en train."],
@@ -2573,6 +2606,58 @@ setTimeout(() => btn.classList.remove("wrong"), 400);
 function normalizeAnswer(t) {
 return t.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
 }
+/* Règle des noms : quand le mot cible porte un article (le café, der Bahnhof,
+   het station…), écrire le nom seul est faux — il faut l'article avec, pour
+   apprendre le genre en même temps que le mot. Les langues sans article
+   (finnois, chinois, japonais, coréen) et les mots sans article (adjectifs,
+   verbes…) ne sont pas concernés. */
+const ARTICLES = {
+  fr: ["le", "la", "les", "un", "une", "des", "l'"],
+  es: ["el", "la", "los", "las", "un", "una", "unos", "unas"],
+  de: ["der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "eines"],
+  nl: ["de", "het", "een"],
+  pt: ["o", "a", "os", "as", "um", "uma", "uns", "umas"],
+  it: ["il", "lo", "la", "i", "gli", "le", "un", "uno", "una", "un'", "l'"],
+  en: ["the", "a", "an"]
+};
+const ARTICLE_HINT = {
+  fr: "C'est un nom : écris-le avec son article (article + nom).",
+  en: "It's a noun: write it with its article (article + noun).",
+  es: "Es un sustantivo: escríbelo con su artículo (artículo + sustantivo).",
+  de: "Das ist ein Nomen: Schreib es mit Artikel (Artikel + Nomen).",
+  nl: "Dit is een zelfstandig naamwoord: schrijf het met lidwoord (lidwoord + woord).",
+  fi: "Tämä on substantiivi: kirjoita se artikkelin kanssa (artikkeli + sana).",
+  "zh-TW": "這是名詞，要連冠詞一起寫（冠詞＋名詞）。",
+  "zh-CN": "这是名词，要连冠词一起写（冠词＋名词）。",
+  pt: "É um nome: escreve-o com o artigo (artigo + nome).",
+  it: "È un nome: scrivilo con l'articolo (articolo + nome).",
+  ja: "名詞です。冠詞と一緒に書いてください（冠詞＋名詞）。",
+  ko: "명사입니다. 관사와 함께 쓰세요 (관사 + 명사)."
+};
+function articleHint() { return ARTICLE_HINT[nativeLang] || ARTICLE_HINT.en; }
+function cleanAnswerPart(t) {
+  return normalizeAnswer(String(t).replace(/[’‘]/g, "'")).replace(/[.!?¿¡,;:«»"()]/g, "").replace(/\s+/g, " ").trim();
+}
+function articleOf(expected, lang) {
+  const list = ARTICLES[lang || currentLang];
+  if (!list) return null;
+  const exp = cleanAnswerPart(expected);
+  const sorted = list.slice().sort((a, b) => b.length - a.length);
+  for (const art of sorted) {
+    if (art.endsWith("'") && exp.startsWith(art) && exp.length > art.length) {
+      return { article: art, rest: exp.slice(art.length).trim() };
+    }
+    if (!art.endsWith("'") && exp.startsWith(art + " ")) {
+      return { article: art, rest: exp.slice(art.length + 1).trim() };
+    }
+  }
+  return null;
+}
+function hasArticle(expected, lang) { return !!articleOf(expected, lang); }
+function missingArticle(expected, given, lang) {
+  const info = articleOf(expected, lang);
+  return !!info && cleanAnswerPart(given) === info.rest;
+}
 function startTyping() {
 typeQueue = shuffle(learnSeen).slice(0, 3);
 typeIndex = 0;
@@ -2587,7 +2672,8 @@ const nativeEntry = WORD_BANK[nativeLang][w._idx] || null;
 document.getElementById("type-prompt").textContent =
 nativeLang === "fr" || !nativeEntry ? w[1] : nativeEntry[0].split("\n")[0];
 document.getElementById("type-hint").textContent =
-nativeLang === "fr" || !nativeEntry ? w[3] : nativeEntry[2];
+(nativeLang === "fr" || !nativeEntry ? w[3] : nativeEntry[2]) +
+(hasArticle(w[0].split("\n")[0]) ? " · " + articleHint() : "");
 document.getElementById("type-input").value = "";
 const fb = document.getElementById("type-feedback");
 fb.className = "feedback"; fb.textContent = "";
@@ -2603,6 +2689,13 @@ if (normalizeAnswer(answer) === normalizeAnswer(expected)) {
 fb.className = "feedback ok";
 fb.textContent = T('typeOk') + " « " + expected + " » — " + w[2];
 speak(w[0]);
+} else if (missingArticle(expected, answer)) {
+/* Nom sans article : faux, mais on laisse réessayer sans donner la réponse */
+fb.className = "feedback ko";
+fb.textContent = "✗ " + articleHint();
+document.getElementById("type-check").style.display = "block";
+document.getElementById("type-next").style.display = "none";
+return;
 } else {
 fb.className = "feedback ko";
 fb.textContent = T('typeKo') + " « " + expected + " ».";
@@ -2731,9 +2824,7 @@ function renderLangSwitcher() {
     '">' + langLabel(code) + '</button>').join("");
 }
 function switchLang(code) {
-  currentLang = code;
-  currentLevel = levelsByLang[code] || "A1";
-  currentGoal = goalsByLang[code] || currentGoal;
+  activateLang(code);
   applyTheme();
   renderLangSwitcher();
   renderHome(); renderList(); renderPath(); renderProfile(); renderQuote(); renderScenes(); if (document.getElementById("screen-scene").classList.contains("active")) renderScene();
@@ -2746,7 +2837,7 @@ function toggleTargetLang(code) {
   } else {
     selectedLangs.push(code);
   }
-  currentLang = selectedLangs[0];
+  activateLang(selectedLangs[0]);
   applyTheme();
   renderWizard();
   saveState();
@@ -2764,6 +2855,14 @@ let examUnit = 1, examIdx = 0, examScore = 0, examWeak = [];
 function examQuestions(unit) {
   const words = WORD_BANK[currentLang] || [];
   const start = unit === 1 ? 0 : 5;
+  /* L'examen teste aussi les noms avec article (le café, pas café tout seul) :
+     3 mots ordinaires + 2 noms à article quand la langue en a. */
+  const withArt = words.filter(w => hasArticle(w[0].split("\n")[0]));
+  const plain = words.filter(w => !hasArticle(w[0].split("\n")[0]));
+  if (withArt.length >= 4 && plain.length >= start + 3) {
+    const artStart = unit === 1 ? 0 : 2;
+    return plain.slice(start, start + 3).concat(withArt.slice(artStart, artStart + 2));
+  }
   return words.slice(start, start + 5);
 }
 function startExam(unit) {
@@ -2782,6 +2881,7 @@ function renderExamQ() {
     '<div class="card"><h2 style="margin-top:0">' + ET('exam') + ' · ' + (examIdx + 1) + '/5</h2>' +
     '<p class="muted">' + ET('examSub') + '</p>' +
     '<p style="font-size:19px;font-weight:700">' + ET('q').replace("{m}", escapeHtml(meaning)) + '</p>' +
+    (hasArticle(w[0].split("\n")[0]) ? '<p class="muted">' + escapeHtml(articleHint()) + '</p>' : '') +
     '<input id="exam-input" autocomplete="off" placeholder="✍️ …" onkeydown="if(event.key===\'Enter\')checkExam()">' +
     '<div id="exam-feedback" style="margin-top:12px;font-weight:700"></div>' +
     '<button class="primary-btn" style="margin-top:16px" onclick="checkExam()">' + ET('check') + '</button></div>';
@@ -2798,12 +2898,15 @@ function checkExam() {
   const given = normalizeAnswer(inp ? inp.value : "");
   const expected = normalizeAnswer(w[0].split("\n")[0]);
   const fb = document.getElementById("exam-feedback");
-  if (given && (given === expected || expected.includes(given) && given.length >= 3)) {
+  if (given && given === expected) {
     examScore++;
     if (fb) { fb.textContent = "✓ " + w[0].split("\n")[0]; fb.style.color = "#15803d"; }
   } else {
     examWeak.push((examUnit === 1 ? 1 : 6) + examIdx);
-    if (fb) { fb.textContent = "✗ " + w[0].split("\n")[0]; fb.style.color = "#dc2626"; }
+    if (fb) {
+      fb.textContent = "✗ " + (missingArticle(w[0].split("\n")[0], inp ? inp.value : "") ? articleHint() + " " : "") + w[0].split("\n")[0];
+      fb.style.color = "#dc2626";
+    }
   }
   speak(w[0]);
   examIdx++;
@@ -2903,8 +3006,8 @@ plan.innerHTML =
 selectedLangs.map(c => '<div class="kv"><span class="k">' + T('currentLevel') + ' · ' + langLabel(c) + '</span><span class="v">' + (levelsByLang[c] || 'A1') + '</span></div>').join("") +
 '<div class="kv"><span class="k">' + T('goalWord') + '</span><span class="v">' + goalLabel + '</span></div>' +
 '<div class="kv"><span class="k">' + T('paceWord') + '</span><span class="v">' + paceLabel + '</span></div>' +
-'<div class="kv"><span class="k">' + T('lessonsDone') + '</span><span class="v">' + completedLessons.length + ' / 10</span></div>' +
-'<div class="kv"><span class="k">' + T('wordsSeen') + '</span><span class="v">' + wordsSeenTotal + '</span></div>';
+'<div class="kv"><span class="k">' + T('lessonsDone') + ' · ' + langLabel(currentLang) + '</span><span class="v">' + completedLessons.length + ' / 10</span></div>' +
+'<div class="kv"><span class="k">' + T('wordsSeen') + ' · ' + langLabel(currentLang) + '</span><span class="v">' + wordsSeenTotal + '</span></div>';
 const medal = '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="14" r="6" fill="currentColor"/><path d="M8 9L5 3h5l2 4 2-4h5l-3 6" fill="currentColor"/></svg>';
 const badges = [[completedLessons.length >= 1, T('firstLesson')],
 [completedLessons.length >= 5, T('fiveLessons')],
@@ -3078,7 +3181,7 @@ const nativePack = phrases.filter(x => x.lang === nativeLang);
 const idx = sameLang.indexOf(p);
 const meaning = nativeLang === "fr" && p.meaning ? p.meaning :
 (nativePack[idx] ? nativePack[idx].phrase.split("\n")[0] : p.meaning);
-const fav = favorites.includes(p.phrase);
+const fav = isFavPhrase(currentLang, p.phrase);
 return '<div class="item"><div class="phrase">' + escapeHtml(p.phrase) +
 ' <button onclick="speakPhrase(\'' + escapeHtml(p.phrase.split("\n")[0]).replace(/'/g, "") + '\')" style="border:none;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:6px 12px;font-weight:750;cursor:pointer">▶</button>' +
 ' <button onclick="toggleFavoriteIdx(' + idx + ')" style="border:none;background:' + (fav ? '#fffbeb' : '#f6f8fc') + ';color:' + (fav ? '#b45309' : '#999') + ';border-radius:99px;padding:6px 12px;font-weight:750;cursor:pointer">★</button></div>' +
@@ -3172,8 +3275,17 @@ document.getElementById("phrase-list").innerHTML = all.map(itemHtml).join("");
 }
 function speakPhrase(text, lang) { speak(text, lang); }
 function toggleFavoriteIdx(idx) { const p = langPhrases()[idx]; if (p) toggleFavorite(p.phrase); }
-function toggleFavorite(phrase) {
-  favorites = favorites.includes(phrase) ? favorites.filter(f => f !== phrase) : favorites.concat(phrase);
+/* Favoris de phrases : {lang, phrase} — chaque langue a les siens.
+   Les anciennes sauvegardes (phrase seule, sans langue) restent lisibles. */
+function favPhraseEntry(f) { return typeof f === "string" ? { lang: null, phrase: f } : f; }
+function isFavPhrase(lang, phrase) {
+  return favorites.some(f => { const e = favPhraseEntry(f); return e.phrase === phrase && (!e.lang || e.lang === lang); });
+}
+function toggleFavorite(phrase, lang) {
+  lang = lang || currentLang;
+  favorites = isFavPhrase(lang, phrase)
+    ? favorites.filter(f => { const e = favPhraseEntry(f); return !(e.phrase === phrase && (!e.lang || e.lang === lang)); })
+    : favorites.concat({ lang: lang, phrase: phrase });
   saveState();
   renderList();
   renderProfile();
@@ -3207,7 +3319,9 @@ function renderFavorites() {
   const box = document.getElementById("profile-favorites");
   if (!box) return;
   const myWords = favWords.map((f, i) => ({ f, i })).filter(x => x.f.lang === currentLang);
-  const myPhrases = favorites.map((phrase, i) => ({ phrase, i })).filter(x => { const p = phrases.find(y => y.phrase === x.phrase); return p && p.lang === currentLang; });
+  const myPhrases = favorites.map((f, i) => { const e = favPhraseEntry(f); return { phrase: e.phrase, lang: e.lang, i: i }; })
+    .filter(x => x.lang ? x.lang === currentLang
+      : (() => { const p = phrases.find(y => y.phrase === x.phrase); return p && p.lang === currentLang; })());
   if (!myWords.length && !myPhrases.length) {
     box.innerHTML = '<p class="muted" style="margin:0">' + escapeHtml(FT('favEmpty')) + '</p>';
     return;
@@ -3219,9 +3333,10 @@ function renderFavorites() {
     ' <button class="fav-star on" onclick="removeFavWord(' + i + ')" aria-label="remove favorite">★</button></div>' +
     '<div class="meta">' + escapeHtml(f.scene ? ST('favScene') : FT('favWord')) + ' · ' + escapeHtml(langLabel(f.lang)) + ' · ' + escapeHtml(f.meaning || "") + '</div></div>';
   });
-  myPhrases.forEach(({ phrase, i }) => {
-    const p = phrases.find(x => x.phrase === phrase);
-    const lang = p ? p.lang : currentLang;
+  myPhrases.forEach(({ phrase, lang: favLang, i }) => {
+    const p = phrases.find(x => x.phrase === phrase && x.lang === (favLang || currentLang)) ||
+      phrases.find(x => x.phrase === phrase);
+    const lang = favLang || (p ? p.lang : currentLang);
     html += '<div class="item"><div class="phrase">' + escapeHtml(phrase) +
     ' <button onclick="speakPhrase(\'' + escapeHtml(phrase.split("\n")[0]).replace(/'/g, "") + '\',\'' + lang + '\')" style="border:none;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:6px 12px;font-weight:750;cursor:pointer">▶</button>' +
     ' <button class="fav-star on" onclick="removeFavPhrase(' + i + ')" aria-label="remove favorite">★</button></div>' +
