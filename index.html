@@ -2636,19 +2636,40 @@ function renderQuizInto(ids, w, pool, onPick) {
   speak(w[0]);
 }
 
-function startLearning() {
-document.getElementById("main-nav").style.display = "flex";
-const fullBank = WORD_BANK[currentLang];
+/* Ordre d'apprentissage partagé par les leçons et les examens :
+   objectif choisi d'abord, puis niveau de l'apprenant, puis les autres
+   objectifs. Les leçons avancent séquentiellement dans TOUTE la banque
+   (111 mots) : 10 leçons sans repasser sur les mêmes mots, sauf rythme
+   intensif (20/jour = 200 mots > 111) où la fin devient une révision
+   dans un ordre différent. */
+function orderedBank() {
+const fullBank = WORD_BANK[currentLang] || [];
 const byLevel = arr => arr.map((w, i) => [levelScore(w[5]), i, w])
   .sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
-const goalWords = byLevel(fullBank.filter(w => w[4] === currentGoal));
-const bank = goalWords.concat(byLevel(fullBank.filter(w => w[4] !== currentGoal)));
+return byLevel(fullBank.filter(w => w[4] === currentGoal))
+  .concat(byLevel(fullBank.filter(w => w[4] !== currentGoal)));
+}
+function lessonWords(lesson) {
+const fullBank = WORD_BANK[currentLang] || [];
+const bank = orderedBank();
 const count = Math.min(currentRythme, bank.length);
-const offset = ((currentLesson - 1) * count) % Math.max(goalWords.length, 1);
-learnQueue = Array.from({ length: count }, (_, k) => {
-const w = bank[(offset + k) % bank.length];
-w._idx = fullBank.indexOf(w); return w;
-});
+const start = (lesson - 1) * count;
+const queue = [], inQueue = new Set();
+for (let pos = start; queue.length < count; pos++) {
+const pass = Math.floor(pos / bank.length);
+/* 2e passage (révision) : ordre entrelacé pour ne pas refaire les mêmes groupes */
+const order = pass % 2 === 0 ? bank
+  : bank.filter((_, i) => i % 2 === 0).concat(bank.filter((_, i) => i % 2 === 1)).reverse();
+const w = order[pos % bank.length];
+w._idx = fullBank.indexOf(w);
+if (inQueue.has(w._idx)) continue; /* jamais deux fois le même mot dans une leçon */
+inQueue.add(w._idx); queue.push(w);
+}
+return queue;
+}
+function startLearning() {
+document.getElementById("main-nav").style.display = "flex";
+learnQueue = lessonWords(currentLesson);
 learnIndex = 0; learnKnown = 0; learnSeen = []; learnJudgements = {}; flowKnown = [];
 go("learn");
 showLearnCard(true);
@@ -3090,17 +3111,29 @@ const EXAM_TEXT = {
 function ET(key) { return (EXAM_TEXT[nativeLang] || EXAM_TEXT.en)[key]; }
 let examUnit = 1, examIdx = 0, examScore = 0, examWeak = [];
 function examQuestions(unit) {
-  const words = WORD_BANK[currentLang] || [];
-  const start = unit === 1 ? 0 : 5;
-  /* L'examen teste aussi les noms avec article (le café, pas café tout seul) :
-     3 mots ordinaires + 2 noms à article quand la langue en a. */
-  const withArt = words.filter(w => hasArticle(w[0].split("\n")[0]));
-  const plain = words.filter(w => !hasArticle(w[0].split("\n")[0]));
-  if (withArt.length >= 4 && plain.length >= start + 3) {
-    const artStart = unit === 1 ? 0 : 2;
-    return plain.slice(start, start + 3).concat(withArt.slice(artStart, artStart + 2));
+  /* L'examen ne teste que les mots réellement vus dans les 5 leçons de
+     l'unité (même ordre objectif/niveau que l'apprentissage), répartis
+     sur toute l'unité : 3 mots ordinaires + 2 noms à article quand la
+     langue en a (le café, pas café tout seul). */
+  const first = unit === 1 ? 1 : 6;
+  const seen = [], seenIdx = new Set();
+  for (let n = first; n < first + 5; n++) {
+    lessonWords(n).forEach(w => {
+      if (!seenIdx.has(w._idx)) { seenIdx.add(w._idx); seen.push(w); }
+    });
   }
-  return words.slice(start, start + 5);
+  const spread = (arr, k) => {
+    if (arr.length <= k) return arr.slice();
+    return Array.from({ length: k }, (_, i) => arr[Math.floor(i * arr.length / k)]);
+  };
+  const withArt = seen.filter(w => hasArticle(w[0].split("\n")[0]));
+  const plain = seen.filter(w => !hasArticle(w[0].split("\n")[0]));
+  let qs = spread(plain, 3).concat(spread(withArt, 2));
+  if (qs.length < 5) {
+    const rest = seen.filter(w => !qs.includes(w));
+    qs = qs.concat(spread(rest, 5 - qs.length));
+  }
+  return qs.slice(0, 5);
 }
 function startExam(unit) {
   examUnit = unit; examIdx = 0; examScore = 0; examWeak = [];
@@ -3625,7 +3658,7 @@ function renderScenes() {
   document.getElementById("scenes-title").textContent = ST("title");
   document.getElementById("scenes-sub").textContent = ST("sub");
   const levels = ["A1", "A2", "B1", "B2"];
-  const mine = (currentLevel || "A1").slice(0, 2);
+  const mine = currentLevel === "C1" ? "B2" : (currentLevel || "A1").slice(0, 2); /* scènes A1–B2 : B2+/C1 voient B2 en premier */
   const order = levels.slice().sort((a, b) => (a === mine ? -1 : b === mine ? 1 : levels.indexOf(a) - levels.indexOf(b)));
   let html = "";
   order.forEach(lv => {
