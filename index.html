@@ -3050,7 +3050,7 @@ const meaning = nativeLang === "fr" && p.meaning ? p.meaning :
 const fav = favorites.includes(p.phrase);
 return '<div class="item"><div class="phrase">' + escapeHtml(p.phrase) +
 ' <button onclick="speakPhrase(\'' + escapeHtml(p.phrase.split("\n")[0]).replace(/'/g, "") + '\')" style="border:none;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:6px 12px;font-weight:750;cursor:pointer">▶</button>' +
-' <button onclick="toggleFavorite(\'' + escapeHtml(p.phrase).replace(/'/g, "") + '\')" style="border:none;background:' + (fav ? '#fffbeb' : '#f6f8fc') + ';color:' + (fav ? '#b45309' : '#999') + ';border-radius:99px;padding:6px 12px;font-weight:750;cursor:pointer">★</button></div>' +
+' <button onclick="toggleFavoriteIdx(' + idx + ')" style="border:none;background:' + (fav ? '#fffbeb' : '#f6f8fc') + ';color:' + (fav ? '#b45309' : '#999') + ';border-radius:99px;padding:6px 12px;font-weight:750;cursor:pointer">★</button></div>' +
 '<div class="meta">' + escapeHtml(meaning) + ' · ' + dueText(p) +
 ' · ' + T('interval').replace("{n}", p.interval) + '</div></div>';
 }
@@ -3140,6 +3140,7 @@ all.length + " · " + duePhrases().length + " " + T('dueLabel');
 document.getElementById("phrase-list").innerHTML = all.map(itemHtml).join("");
 }
 function speakPhrase(text, lang) { speak(text, lang); }
+function toggleFavoriteIdx(idx) { const p = langPhrases()[idx]; if (p) toggleFavorite(p.phrase); }
 function toggleFavorite(phrase) {
   favorites = favorites.includes(phrase) ? favorites.filter(f => f !== phrase) : favorites.concat(phrase);
   saveState();
