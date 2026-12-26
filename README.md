@@ -1,5 +1,7 @@
 # Verba Viva
 
+**▶ [Essayer la démo](https://ariel-chiayun.github.io/verba-viva/)** · [Note de conception](NOTE-DE-CONCEPTION.md)
+
 
 Prototype d'application d'apprentissage des langues, conçu par **Chia-Yun Chang** à Lille, passionnée par les sciences cognitives et l'apprentissage des langues. Prototype réalisé avec l'aide d'outils d'IA.
 
