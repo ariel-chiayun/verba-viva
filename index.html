@@ -3175,18 +3175,20 @@ function removeFavWord(i) { favWords.splice(i, 1); saveState(); renderProfile();
 function renderFavorites() {
   const box = document.getElementById("profile-favorites");
   if (!box) return;
-  if (!favorites.length && !favWords.length) {
+  const myWords = favWords.map((f, i) => ({ f, i })).filter(x => x.f.lang === currentLang);
+  const myPhrases = favorites.map((phrase, i) => ({ phrase, i })).filter(x => { const p = phrases.find(y => y.phrase === x.phrase); return p && p.lang === currentLang; });
+  if (!myWords.length && !myPhrases.length) {
     box.innerHTML = '<p class="muted" style="margin:0">' + escapeHtml(FT('favEmpty')) + '</p>';
     return;
   }
   let html = "";
-  favWords.forEach((f, i) => {
+  myWords.forEach(({ f, i }) => {
     html += '<div class="item"><div class="phrase">' + escapeHtml(f.word.split("\n")[0]) +
     ' <button onclick="speakPhrase(\'' + escapeHtml(f.word.split("\n")[0]).replace(/'/g, "") + '\',\'' + f.lang + '\')" style="border:none;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:6px 12px;font-weight:750;cursor:pointer">▶</button>' +
     ' <button class="fav-star on" onclick="removeFavWord(' + i + ')" aria-label="remove favorite">★</button></div>' +
     '<div class="meta">' + escapeHtml(FT('favWord')) + ' · ' + escapeHtml(langLabel(f.lang)) + ' · ' + escapeHtml(f.meaning || "") + '</div></div>';
   });
-  favorites.forEach((phrase, i) => {
+  myPhrases.forEach(({ phrase, i }) => {
     const p = phrases.find(x => x.phrase === phrase);
     const lang = p ? p.lang : currentLang;
     html += '<div class="item"><div class="phrase">' + escapeHtml(phrase) +
