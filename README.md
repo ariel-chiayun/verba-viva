@@ -1,6 +1,5 @@
 # Verba Viva
 
-*Des phrases qui restent.*
 
 Prototype d'application d'apprentissage des langues, conçu par **Chia-Yun Chang** à Lille, passionnée par les sciences cognitives et l'apprentissage des langues. Prototype réalisé avec l'aide d'outils d'IA.
 
