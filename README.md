@@ -19,3 +19,7 @@ Apprendre des phrases idiomatiques qu'on dit vraiment, plutôt que des mots isol
 ## État
 
 Version bêta / prototype de test. La progression est enregistrée localement dans le navigateur ; la conversation est une simulation guidée.
+
+## Note de conception
+
+Pourquoi cette application, mes choix de conception et les limites de la démo : [lire la note de conception](NOTE-DE-CONCEPTION.md).
