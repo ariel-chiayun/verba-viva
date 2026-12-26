@@ -98,7 +98,7 @@ font-size: 13px; color: #999; padding: 8px 2px; font-weight: 600;
 }
 nav button.active { color: var(--accent); }
 .toast {
-position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%);
+position: fixed; bottom: 170px; left: 50%; transform: translateX(-50%);
 background: #1a1a1a; color: #fff; padding: 11px 18px; border-radius: 99px;
 font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none;
 white-space: nowrap; max-width: 92vw; text-overflow: ellipsis; overflow: hidden;
@@ -335,6 +335,29 @@ padding: 16px 18px; margin-top: 16px; font-size: 14.5px; line-height: 1.6;
 .progress-dots { display:flex; gap:6px; margin-top:10px; }
 .progress-dots span { flex:1; height:8px; border-radius:99px; background:#e5e7eb; }
 .progress-dots span.on { background:var(--accent); }
+
+/* Bouton principal toujours visible : pied fixe au-dessus de la navigation */
+.flow-screen { padding-bottom: 130px; }
+#screen-chat.flow-screen, #screen-done.flow-screen { padding-bottom: 200px; }
+.sticky-footer {
+position: fixed; left: 50%; transform: translateX(-50%);
+bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+width: min(480px, 100%); padding: 26px 20px 12px; z-index: 40;
+background: linear-gradient(to top, rgba(246,248,252,.98) 72%, rgba(246,248,252,0));
+pointer-events: none;
+}
+.sticky-footer > * { pointer-events: auto; }
+.sticky-footer .btn, .sticky-footer .btn-light { margin-top: 8px; }
+.sticky-footer .btn:first-child, .sticky-footer .btn-light:first-child { margin-top: 0; }
+.sticky-footer .know-row, .sticky-footer .chat-input-row { margin-top: 0; }
+.sticky-action {
+position: fixed; left: 50%; transform: translateX(-50%);
+bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+width: calc(min(480px, 100%) - 40px); z-index: 41; margin-top: 0 !important;
+box-shadow: 0 10px 28px rgba(0,48,255,.28);
+}
+.primary-btn { display:block; width:100%; padding:15px; border:none; border-radius:12px; background:var(--accent); color:#fff; font-size:16px; font-weight:650; cursor:pointer; }
+.secondary-btn { display:block; width:100%; padding:13px; border:1px solid var(--accent); border-radius:12px; background:#fff; color:var(--accent); font-size:15px; font-weight:650; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -383,7 +406,7 @@ padding: 16px 18px; margin-top: 16px; font-size: 14.5px; line-height: 1.6;
 <div id="home-preview"></div>
 </section>
 
-<section id="screen-review">
+<section id="screen-review" class="flow-screen">
 <p class="progress" id="review-progress"></p>
 <h2 data-i18n="reviewTitle">Réviser</h2>
 <p class="muted" style="margin-top:4px" id="review-sub"></p>
@@ -398,7 +421,7 @@ padding: 16px 18px; margin-top: 16px; font-size: 14.5px; line-height: 1.6;
 <div id="phrase-list" style="margin-top:14px"></div>
 </section>
 
-<section id="screen-learn">
+<section id="screen-learn" class="flow-screen">
 <p class="progress" id="learn-progress"></p>
 <h2 data-i18n="learnTitle">Nouveaux mots</h2>
 <p class="muted" style="margin-top:4px" data-i18n="learnSub"></p>
@@ -420,15 +443,15 @@ padding: 16px 18px; margin-top: 16px; font-size: 14.5px; line-height: 1.6;
 </button>
 <div style="margin-top:12px"><button type="button" class="speak-btn speak-small" onclick="testSound()"><span data-ft="testSound">Tester le son</span></button></div>
 </div>
-<div class="know-row">
+<div class="sticky-footer"><div class="know-row">
 <button class="know-no" onclick="judgeWord(0)">← <span data-i18n="dontKnow">Je ne connais pas ce mot</span></button>
 <button class="know-maybe" onclick="judgeWord(1)"><span data-i18n="unsure">Je ne suis pas sûr</span> ↑</button>
 <button class="know-yes" onclick="judgeWord(2)"><span data-i18n="know">Je connais déjà ce mot</span> →</button>
-</div>
+</div></div>
 </section>
 
-<section id="screen-exam"><div id="exam-wrap"></div></section>
-<section id="screen-quiz">
+<section id="screen-exam" class="flow-screen"><div id="exam-wrap"></div></section>
+<section id="screen-quiz" class="flow-screen">
 <p class="progress" id="quiz-progress"></p>
 <h2 id="quiz-title"></h2>
 <p class="muted" style="margin-top:4px" id="quiz-sub"></p>
@@ -440,10 +463,10 @@ padding: 16px 18px; margin-top: 16px; font-size: 14.5px; line-height: 1.6;
 </div>
 <div class="quiz-options" id="quiz-options"></div>
 <div class="feedback" id="quiz-feedback"></div>
-<button class="btn" id="quiz-next" style="display:none" onclick="nextQuiz()"></button>
+<div class="sticky-footer"><button class="btn" id="quiz-next" style="display:none" onclick="nextQuiz()"></button></div>
 </section>
 
-<section id="screen-match">
+<section id="screen-match" class="flow-screen">
 <p class="progress" id="match-progress">🧩</p>
 <h2 data-i18n="matchTitle">Relie chaque mot à son sens</h2>
 <p class="muted" style="margin-top:4px" data-i18n="matchSub"></p>
@@ -452,10 +475,10 @@ padding: 16px 18px; margin-top: 16px; font-size: 14.5px; line-height: 1.6;
 <div class="match-col" id="match-meanings"></div>
 </div>
 <div class="feedback" id="match-feedback"></div>
-<button class="btn" id="match-next" style="display:none" onclick="matchContinue()">Continuer</button>
+<div class="sticky-footer"><button class="btn" id="match-next" style="display:none" onclick="matchContinue()">Continuer</button></div>
 </section>
 
-<section id="screen-type">
+<section id="screen-type" class="flow-screen">
 <p class="progress" id="type-progress"></p>
 <h2 data-i18n="typeTitle">À toi d'écrire</h2>
 <p class="muted" style="margin-top:4px" data-i18n="typeSub"></p>
@@ -466,25 +489,25 @@ padding: 16px 18px; margin-top: 16px; font-size: 14.5px; line-height: 1.6;
 <label for="type-input">Ta réponse</label>
 <input id="type-input" autocomplete="off" autocapitalize="off" data-i18n-ph="yourAnswer" placeholder="Écris le mot ici…">
 <div class="feedback" id="type-feedback"></div>
-<button class="btn" id="type-check" data-i18n="check" onclick="checkTyping()">Vérifier</button>
-<button class="btn" id="type-next" style="display:none" onclick="nextTyping()">Continuer</button>
+<div class="sticky-footer"><button class="btn" id="type-check" data-i18n="check" onclick="checkTyping()">Vérifier</button>
+<button class="btn" id="type-next" style="display:none" onclick="nextTyping()">Continuer</button></div>
 </section>
 
-<section id="screen-chat">
+<section id="screen-chat" class="flow-screen">
 <p class="progress" id="chat-progress">💬</p>
 <h2 data-i18n="chatTitle">Discute un peu</h2>
 <p class="muted" style="margin-top:4px" data-i18n="chatSub"></p>
 <div class="chat-box" id="chat-box"></div>
 <div class="suggest" id="chat-suggest"></div>
-<div class="chat-input-row">
+<div class="sticky-footer" id="chat-footer"><div class="chat-input-row">
 <input id="chat-input" autocomplete="off" onkeydown="if(event.key===\'Enter\')sendChat()" data-i18n-ph="chatPh" placeholder="Écris ta réponse…">
 <button data-i18n="send" onclick="sendChat()">Envoyer</button>
 </div>
+<button class="btn-light" id="chat-end-btn" onclick="endChat(true)"></button></div>
 <div id="chat-score"></div>
-<button class="btn-light" id="chat-end-btn" onclick="endChat(true)"></button>
 </section>
 
-<section id="screen-done">
+<section id="screen-done" class="flow-screen">
 <h2 data-i18n="doneTitle">Objectif du jour atteint</h2>
 <div class="card">
 <div class="today-num" id="done-num">0</div>
@@ -492,8 +515,8 @@ padding: 16px 18px; margin-top: 16px; font-size: 14.5px; line-height: 1.6;
 </div>
 <p class="muted" style="margin-top:18px">Maintenant, une courte révision au hasard
 des phrases déjà vues, pour les garder en mémoire.</p>
-<button class="btn" data-i18n="reviewRandom" onclick="startReview(true)">Réviser au hasard</button>
-<button class="btn-light" data-i18n="backHome" onclick="go('home')">Retour à l'accueil</button>
+<div class="sticky-footer"><button class="btn" data-i18n="reviewRandom" onclick="startReview(true)">Réviser au hasard</button>
+<button class="btn-light" data-i18n="backHome" onclick="go('home')">Retour à l'accueil</button></div>
 </section>
 
 <section id="screen-path">
@@ -2542,11 +2565,15 @@ ko:{quiz:"확인",quizSub:"확실하지 않았던 단어입니다. 올바른 뜻
 };
 function F(key) { return (FLOW_I18N[nativeLang] && FLOW_I18N[nativeLang][key]) || FLOW_I18N.en[key] || key; }
 const GOAL_ICONS = { voyage:"✈️", quotidien:"🏠", travail:"💼", etudes:"📚", conversation:"💬" };
-const WORD_ICONS = [[/café|coffee|咖啡|커피|コーヒー/i,"☕"],[/hôtel|hotel|飯店|酒店|호텔/i,"🏨"],[/gare|station|車站|车站|역/i,"🚆"],[/billet|ticket|票/i,"🎫"],[/météo|weather|天氣|天气|날씨/i,"🌦️"],[/médecin|doctor|醫生|医生|의사/i,"🩺"],[/avion|flight|飛機|飞机/i,"✈️"],[/train|火車|火车/i,"🚂"],[/restaurant|餐廳|餐厅/i,"🍽️"],[/travail|work|工作/i,"💼"],[/école|school|學校|学校/i,"🏫"],[/livre|book|書|书/i,"📖"],[/maison|house|home|家/i,"🏠"],[/argent|money|錢|钱/i,"💶"],[/temps|time|時間|时间/i,"⏰"],[/ami|friend|朋友/i,"🧑‍🤝‍🧑"],[/manger|eat|吃/i,"🍜"],[/boire|drink|喝/i,"🥤"],[/voyage|travel|旅行/i,"🧳"],[/mer|sea|海/i,"🌊"],[/soleil|sun|太陽|太阳/i,"☀️"],[/chat|cat|貓|猫/i,"🐱"],[/chien|dog|狗/i,"🐶"],[/musique|music|音樂|音乐/i,"🎵"],[/film|movie|電影|电影/i,"🎬"]];
+/* Une icône par concept (111 concepts alignés entre les 12 langues) :
+   même concept = même icône, concepts différents = icônes différentes.
+   « en fait » apparaît deux fois dans la banque (indices 3 et 22) : même icône, à dessein. */
+const CONCEPT_ICONS = ["🗺️","📅","🟢","💡","🤲","👥","📈","⚖️","🏘️","🎩","🧠","💌","🎫","🏨","🌀","🎤","🗓️","⏰","📝","📚","💭","👋","💡","🤷","🛒","🩺","🌦️","🚉","⬅️","🛂","💶","📌","↔️","🕐","🧳","🛣️","🌍","🥾","🛬","🧭","🌐","🎒","⛵","🏝️","💼","👔","🤝","☕","💰","🧑‍💼","📋","🌓","⏳","🛟","🏋️","🚪","🎯","🌊","🔄","🔭","🧩","🏫","📓","❓","🌱","🔂","📊","🏆","👩‍🏫","✍️","🖊️","🎓","🔍","❤️","🧵","📏","🎙️","♻️","🙏","🫶","👍","🌅","😌","🤔","🕓","📖","⚡","🗯️","😍","📩","🤫","📶","💎","🚧","✂️","🏠","🍽️","😴","🚌","🌄","🧾","🧹","🦷","👐","⏩","🔑","🦸","📆","🤗","🚀","⚠️"];
 function wordIcon(w) {
-  const hay = (w[0] + " " + w[1]);
-  for (const [re, icon] of WORD_ICONS) if (re.test(hay)) return icon;
-  return GOAL_ICONS[w[4]] || "🌱";
+  let idx = (w && typeof w._idx === "number") ? w._idx : -1;
+  if (idx < 0 && w && WORD_BANK[currentLang]) idx = WORD_BANK[currentLang].indexOf(w);
+  if (idx >= 0 && CONCEPT_ICONS[idx]) return CONCEPT_ICONS[idx];
+  return (GOAL_ICONS[w && w[4]] || "🌱") + (w && w[5] ? " " + w[5] : "");
 }
 function meaningOf(w) {
   const e = WORD_BANK[nativeLang] && WORD_BANK[nativeLang][w._idx];
@@ -2933,6 +2960,7 @@ document.getElementById("chat-box").innerHTML = "";
 document.getElementById("chat-score").innerHTML = "";
 const endBtn = document.getElementById("chat-end-btn");
 endBtn.textContent = "🏁 " + F('endChat'); endBtn.style.display = "block";
+const cf0 = document.getElementById("chat-footer"); if (cf0) cf0.style.display = "block";
 document.getElementById("chat-input").disabled = false;
 document.getElementById("chat-suggest").innerHTML =
 CHAT_SUGGESTIONS[currentLang].concat(learnSeen.length ? [learnSeen[0][2]] : []).map(t =>
@@ -2986,6 +3014,7 @@ function endChat(manual) {
   document.getElementById("chat-input").disabled = true;
   document.getElementById("chat-suggest").innerHTML = "";
   document.getElementById("chat-end-btn").style.display = "none";
+  const cf = document.getElementById("chat-footer"); if (cf) cf.style.display = "none";
   const r = chatScore();
   const stars = r.score >= 85 ? "⭐⭐⭐" : r.score >= 55 ? "⭐⭐" : "⭐";
   document.getElementById("chat-score").innerHTML =
@@ -2994,7 +3023,7 @@ function endChat(manual) {
     '<div style="font-size:30px;margin:8px 0">' + stars + '</div>' +
     '<div style="font-size:18px;font-weight:700">' + escapeHtml(F('chatScore').replace("{n}", r.score)) + '</div>' +
     (learnSeen.length ? '<p class="muted" style="margin-top:6px">' + escapeHtml(F('usedWords').replace("{n}", r.used).replace("{t}", learnSeen.length)) + '</p>' : '') +
-    '<button class="btn" onclick="' + (chatFromLesson ? 'finishDay()' : "go('home')") + '">' +
+    '<button class="btn sticky-action" onclick="' + (chatFromLesson ? 'finishDay()' : "go('home')") + '">' +
     escapeHtml(chatFromLesson ? F('toReview') : F('next')) + '</button></div>';
 }
 function finishDay() {
@@ -3092,7 +3121,7 @@ function renderExamQ() {
     (hasArticle(w[0].split("\n")[0]) ? '<p class="muted">' + escapeHtml(articleHint()) + '</p>' : '') +
     '<input id="exam-input" autocomplete="off" placeholder="✍️ …" onkeydown="if(event.key===\'Enter\')checkExam()">' +
     '<div id="exam-feedback" style="margin-top:12px;font-weight:700"></div>' +
-    '<button class="primary-btn" style="margin-top:16px" onclick="checkExam()">' + ET('check') + '</button></div>';
+    '<button class="primary-btn sticky-action" onclick="checkExam()">' + ET('check') + '</button></div>';
   const inp = document.getElementById("exam-input");
   if (inp && inp.focus) inp.focus();
 }
@@ -3130,7 +3159,7 @@ function renderExamResult() {
     '<p style="font-size:18px;font-weight:750">' + ET('score').replace("{s}", examScore) + '</p>' +
     '<p class="muted">' + (passed ? ET('pass') : ET('fail')) + '</p>';
   if (!passed && examWeak.length) {
-    html += '<button class="primary-btn" onclick="startLesson(' + examWeak[0] + ')">' +
+    html += '<button class="primary-btn sticky-action" onclick="startLesson(' + examWeak[0] + ')">' +
       ET('redo').replace("{n}", examWeak[0]) + '</button>';
   }
   html += '<button class="secondary-btn" style="margin-top:12px" onclick="showPath()">' + T('pathTitle') + '</button></div>';
@@ -3419,7 +3448,7 @@ function startReview(random) {
     document.getElementById("review-progress").textContent = "🔁 " + F('reviewDue').replace("{n}", 0);
     document.getElementById("review-body").innerHTML =
       '<div class="card" style="text-align:center"><div class="score-hero">🎉</div><p style="font-size:17px;font-weight:700">' +
-      escapeHtml(F('reviewNone')) + '</p><button class="btn" onclick="go(\'home\')">' + escapeHtml(F('next')) + '</button></div>';
+      escapeHtml(F('reviewNone')) + '</p><button class="btn sticky-action" onclick="go(\'home\')">' + escapeHtml(F('next')) + '</button></div>';
     return;
   }
   showReviewQuiz();
@@ -3431,7 +3460,7 @@ function showReviewQuiz() {
     document.getElementById("review-progress").textContent = "🔁 " + F('reviewDue').replace("{n}", 0);
     body.innerHTML = '<div class="card" style="text-align:center"><div class="score-hero">🏆</div><p style="font-size:17px;font-weight:700">' +
       escapeHtml(F('reviewDone').replace("{c}", reviewCorrect).replace("{t}", reviewQueue.length)) +
-      '</p><button class="btn" onclick="go(\'home\')">' + escapeHtml(F('next')) + '</button></div>';
+      '</p><button class="btn sticky-action" onclick="go(\'home\')">' + escapeHtml(F('next')) + '</button></div>';
     renderHome();
     return;
   }
@@ -3443,7 +3472,7 @@ function showReviewQuiz() {
     '<p class="muted" style="text-align:center;margin-top:8px" id="review-question"></p></div>' +
     '<div class="quiz-options" id="review-options"></div>' +
     '<div class="feedback" id="review-feedback"></div>' +
-    '<button class="btn" id="review-next" style="display:none"></button>';
+    '<div class="sticky-footer"><button class="btn" id="review-next" style="display:none"></button></div>';
   renderQuizInto({hero:"review-hero",word:"review-word",question:"review-question",options:"review-options"}, w, reviewQueue,
     (opt, btn, box) => {
       const ok = opt === meaningOf(w);
