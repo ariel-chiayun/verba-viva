@@ -13,7 +13,7 @@ Verba Viva est ma réponse à ces trois limites. Elle est gratuite aussi, donc c
 
 ## Mes choix de conception
 
-**La langue maternelle d'abord, le même contenu pour toutes.** La première question demande la langue maternelle, et toute l'interface bascule dans cette langue. Les applications connues comme Speak ou Duolingo proposent beaucoup de langues maternelles, mais si on choisit l'anglais, on a accès à plus de cours. Dans ma conception, le contenu est le même quelle que soit la langue maternelle : ce n'est pas parce que les données en anglais sont plus faciles à trouver que les anglophones doivent apprendre des contenus plus riches. C'est un choix d'égalité d'accès, assumé comme principe de conception.
+**La langue maternelle d'abord.** La première question demande la langue maternelle, et toute l'interface bascule dans cette langue. Dans beaucoup d'applications, le contenu accessible depuis l'anglais est plus riche et plus soigné que depuis les autres langues. Je voulais éviter cela : partir de sa langue maternelle ne devrait pas décider de la qualité de ce qu'on peut apprendre.
 
 **Plusieurs langues en parallèle, chacune à son niveau et avec son objectif.** On peut apprendre plusieurs langues en même temps, passer de l'une à l'autre à tout moment, et chaque langue garde sa propre progression, son propre niveau (de A1 à C1) et son propre objectif : voyage, vie quotidienne, travail, études ou conversation. Le vocabulaire est classé par objectif et par niveau, donc un élève qui apprend pour l'école commence par les mots de l'école, à son niveau, pas par des phrases de voyage.
 
@@ -25,14 +25,16 @@ Verba Viva est ma réponse à ces trois limites. Elle est gratuite aussi, donc c
 
 **Apprendre dans des phrases qui comptent.** Le module « Scènes célèbres » propose de grandes phrases de la littérature, classées par niveau, qu'on peut démonter mot à mot : on touche un mot, on voit son sens, on l'entend, puis on réécrit la phrase entière. Une phrase qu'on a comprise morceau par morceau, dans son contexte, se retient autrement qu'une liste de mots isolés.
 
-## Ce que j'ai testé, et retiré
+## Ce que les premiers utilisateurs m'ont appris
 
-J'ai essayé d'ajouter une notation automatique de la prononciation : l'utilisateur répétait la phrase, et l'application donnait un score. Je l'ai testée moi-même, le résultat n'était pas fiable, et je l'ai retirée. Un score faux est pire que pas de score : il donne une confiance ou un découragement qui ne reposent sur rien. Je préfère un prototype plus petit mais honnête sur ce qu'il sait faire.
+Sept personnes ont essayé le prototype, dont des locuteurs natifs du chinois, de l'espagnol, de l'allemand et du français. Trois d'entre eux, qui parlent aussi très bien français (niveau B2–C1), ont testé en apprenant le français depuis leur langue maternelle : ils n'ont relevé aucun problème de traduction automatique dans le contenu.
+
+Deux observations ont changé la conception. D'abord, certains utilisateurs voulaient terminer vite : ils regardaient à peine les cartes et passaient à la suite. Eux connaissaient déjà la langue, c'était un test, mais cela m'a fait réfléchir : un vrai apprenant impatient, qui saute les étapes, ne retire rien de la plateforme. C'est de là que vient le système d'examen qui bloque la progression. Ensuite, la notation automatique de la prononciation : tous les utilisateurs, moi comprise, l'ont trouvée mauvaise, parce qu'elle n'entendait pas correctement ce qu'on disait. Je l'ai donc retirée. Un score faux est pire que pas de score : il donne une confiance ou un découragement qui ne reposent sur rien. Je préfère un prototype plus petit mais honnête sur ce qu'il sait faire.
 
 ## Limites assumées et suite
 
 Le périmètre est volontairement réduit : c'est un prototype qui sert à valider ces choix de conception, pas un cours complet. Si un utilisateur part de zéro et veut aller jusqu'au niveau C1, le contenu actuel ne va pas assez loin, et il devra être approfondi niveau par niveau.
 
-Je ne parle pas toutes les langues que j'ai choisies, donc je ne peux pas toujours savoir ce qui est idiomatique et ce qui ressemble à une traduction mot à mot. Le principe « même contenu pour toutes les langues maternelles » ne vaut que si la qualité suit : la suite du projet, c'est une relecture par des locuteurs natifs de chaque langue.
+Je ne parle pas toutes les langues que j'ai choisies, donc je ne peux pas toujours savoir ce qui est idiomatique et ce qui ressemble à une traduction mot à mot. La suite du projet, c'est une relecture par des locuteurs natifs de chaque langue.
 
 Mon idée de départ allait plus loin : de courts extraits audio ou vidéo, de moins d'une minute, avec transcription, où l'on touche un mot inconnu pour voir sa classe grammaticale, son sens et des exemples, puis un exercice d'écoute et de répétition (*shadowing*) dont les phrases seraient réutilisées dans l'entraînement de conversation. Les fichiers seraient trop lourds et il faudrait des connexions externes : c'est la direction que je veux explorer ensuite, en commençant par comprendre comment la mémoire et l'attention fonctionnent vraiment. C'est exactement ce que je veux étudier.
